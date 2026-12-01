@@ -153,7 +153,6 @@ class _MotivationScreenState extends State<MotivationScreen> {
   }
 }
 
-// ================= 2. الواجهة الثانية: التذكير =================
 class ScheduleScreen extends StatelessWidget {
   final Function(String) onTriggerChatWithMood;
   const ScheduleScreen({super.key, required this.onTriggerChatWithMood});
@@ -308,7 +307,7 @@ class _NovelChatScreenState extends State<NovelChatScreen> {
             child: Icon(_currentMood == 'angry' ? Icons.sentiment_very_dissatisfied : Icons.face, size: 40, color: Colors.black),
           ),
           const SizedBox(height: 8),
-          Text(_currentMood == 'angry' ? 'الحالة: غاضب وحازم 😡' : 'الحالة: متابع للالتزام ✨', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+          Text(_currentMood == 'angry' ? 'الحالة: غاضب وحازم 😡' : 'الحالة: التزام ✨', style: const TextStyle(color: Colors.white70, fontSize: 13)),
           const Divider(color: Colors.white10),
           Expanded(
             child: ListView.builder(
@@ -340,7 +339,7 @@ class _NovelChatScreenState extends State<NovelChatScreen> {
                   child: TextField(
                     controller: _controller,
                     style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(hintText: 'اكتبي سببك هنا...', hintStyle: TextStyle(color: Colors.grey), border: OutlineInputBorder()),
+                    decoration: const InputDecoration(hintText: 'السبب', hintStyle: TextStyle(color: Colors.grey), border: OutlineInputBorder()),
                   ),
                 ),
                 IconButton(
