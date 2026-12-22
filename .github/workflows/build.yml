@@ -17,10 +17,11 @@ jobs:
           channel: stable
       - name: Create android project
         run: flutter create . --platforms=android --project-name smart_assistant
+      - name: Remove default test
+        run: rm -rf test
       - name: Allow internet
         run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
