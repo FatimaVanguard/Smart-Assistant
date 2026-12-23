@@ -489,7 +489,43 @@ class AiException implements Exception {
 }
 
 class AiService {
-  static const models = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+  static const fallbackModels = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+  static List<String> _found = [];
+  static String _foundFor = '';
+
+  static Future<List<String>> _models(String key) async {
+    if (_foundFor == key && _found.isNotEmpty) return _found;
+    final out = <String>[];
+    try {
+      final res = await http
+          .get(
+            Uri.parse('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200'),
+            headers: {'x-goog-api-key': key},
+          )
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+        for (final m in (data['models'] as List? ?? <dynamic>[])) {
+          if (m is! Map) continue;
+          final methods = (m['supportedGenerationMethods'] as List?) ?? <dynamic>[];
+          final name = (m['name'] ?? '').toString().replaceFirst('models/', '');
+          final ok = methods.contains('generateContent') &&
+              name.startsWith('gemini') &&
+              name.contains('flash') &&
+              !RegExp(r'image|tts|live|audio|embedding|lite|preview|exp|thinking').hasMatch(name);
+          if (ok) out.add(name);
+        }
+      }
+    } catch (_) {}
+    out.sort((a, b) => b.compareTo(a));
+    final seen = <String>{};
+    final all = <String>[...out, ...fallbackModels].where(seen.add).toList();
+    if (out.isNotEmpty) {
+      _found = all;
+      _foundFor = key;
+    }
+    return all;
+  }
 
   static Future<String> generate({
     required String apiKey,
@@ -502,7 +538,8 @@ class AiService {
     final key = apiKey.trim();
     if (key.isEmpty) throw AiException(L.t('e_nokey'));
     AiException? last;
-    for (final model in models) {
+    final list = await _models(key);
+    for (final model in list.take(4)) {
       try {
         final res = await http
             .post(
@@ -531,10 +568,12 @@ class AiService {
             msg = (e['error']['message'] ?? '').toString();
           } catch (_) {}
           final code = res.statusCode;
-          if (code == 400 && msg.contains('API key')) throw AiException(L.t('e_badkey'));
-          if (code == 401 || code == 403) throw AiException(L.t('e_denied'));
+          if (code == 400 && msg.contains('API key')) throw AiException('${L.t('e_badkey')}\n$msg');
+          if (code == 401 || code == 403) throw AiException('${L.t('e_denied')}\n$msg');
           if (code == 429) throw AiException(L.t('e_quota'), retryNext: true);
-          if (code == 404 || code >= 500) throw AiException(L.t('e_unavail', [code]), retryNext: true);
+          if (code == 404 || code >= 500) {
+            throw AiException(L.t('e_http', [code, msg]), retryNext: true);
+          }
           throw AiException(L.t('e_http', [code, msg]));
         }
 
@@ -564,7 +603,7 @@ class AiService {
     }
     throw last ?? AiException(L.t('e_all'));
   }
-
+  
   static Future<List<String>> breakdown(String apiKey, String title, String note) async {
     final langName = L.lang == 'ar' ? 'Egyptian Arabic dialect' : (L.lang == 'hi' ? 'Hindi' : 'English');
     final out = await generate(
