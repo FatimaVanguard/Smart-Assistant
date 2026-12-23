@@ -2,7 +2,7 @@ name: Build APK
 on:
   workflow_dispatch:
   push:
-    branches: [smart-assistant-v2]
+    branches: [main, smartassistant-v2]
 jobs:
   build:
     runs-on: ubuntu-latest
